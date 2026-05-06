@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPAN1000 · Grade Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ── RESET & BASE ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #f5f2eb;
+    --surface:   #ffffff;
+    --ink:       #1a1612;
+    --muted:     #8c8580;
+    --line:      #e0dbd3;
+    --red:       #c84b2f;
+    --amber:     #d4860a;
+    --green:     #2a7a4b;
+    --blue:      #1e5fa8;
+    --tag-bg:    #1a1612;
+    --tag-fg:    #f5f2eb;
+    --accent:    #c84b2f;
+    --radius:    14px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0 0 60px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* ── DECORATIVE BG ── */
+  body::before {
+    content: 'SPAN\A1000';
+    white-space: pre;
+    position: fixed;
+    top: -20px; right: -40px;
+    font-family: 'Syne', sans-serif;
+    font-size: 22vw;
+    font-weight: 800;
+    color: rgba(26,22,18,0.04);
+    line-height: .9;
+    pointer-events: none;
+    z-index: 0;
+    letter-spacing: -.03em;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 40px 40px 28px;
+    border-bottom: 1.5px solid var(--line);
+    position: relative; z-index: 1;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    flex-wrap: wrap; gap: 14px;
+  }
+
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .header-left h1 span { color: var(--accent); }
+
+  .header-left p {
+    margin-top: 8px;
+    font-size: .75rem;
+    color: var(--muted);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .pill {
+    background: var(--tag-bg);
+    color: var(--tag-fg);
+    font-family: 'Syne', sans-serif;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 7px 16px;
+    border-radius: 99px;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 0;
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-family: 'Syne', sans-serif;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: var(--line);
+  }
+
+  /* ── COMPONENT CARDS ── */
+  .components { display: flex; flex-direction: column; gap: 14px; }
+
+  .comp-card {
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    transition: border-color .2s, box-shadow .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .comp-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--card-accent, var(--line));
+    border-radius: 4px 0 0 4px;
+    transition: background .3s;
+  }
+  .comp-card:focus-within {
+    border-color: var(--card-accent, #aaa);
+    box-shadow: 0 4px 20px rgba(0,0,0,.07);
+  }
+
+  .comp-card[data-id="mid"]   { --card-accent: #4f8ef7; }
+  .comp-card[data-id="listen"]{ --card-accent: #e8a030; }
+  .comp-card[data-id="oral"]  { --card-accent: #3ecf8e; }
+  .comp-card[data-id="final"] { --card-accent: #c84b2f; }
+
+  .comp-top {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .comp-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .comp-weight {
+    font-size: .75rem;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    padding: 3px 12px;
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .input-group { display: flex; flex-direction: column; gap: 5px; }
+  .input-group label {
+    font-size: .67rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .input-group input {
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 1.05rem;
+    color: var(--ink);
+    width: 100%;
+    transition: border-color .2s;
+    -moz-appearance: textfield;
+  }
+  .input-group input::-webkit-outer-spin-button,
+  .input-group input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .input-group input:focus { outline: none; border-color: var(--card-accent, #aaa); }
+  .input-group input::placeholder { color: #ccc; }
+
+  .divider-slash {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--line);
+    padding-top: 20px;
+    text-align: center;
+  }
+
+  .comp-result {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: var(--bg);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .comp-result .label { font-size: .72rem; color: var(--muted); }
+  .comp-result .val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .comp-result .pct-bar {
+    height: 4px;
+    background: var(--line);
+    border-radius: 99px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .comp-result .pct-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--card-accent, var(--muted));
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar { position: sticky; top: 28px; display: flex; flex-direction: column; gap: 18px; }
+
+  /* SCORE CARD */
+  .score-card {
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: var(--radius);
+    padding: 28px 26px;
+    position: relative;
+    overflow: hidden;
+  }
+  .score-card::after {
+    content: '%';
+    position: absolute;
+    right: -10px; bottom: -30px;
+    font-family: 'Syne', sans-serif;
+    font-size: 9rem;
+    font-weight: 800;
+    opacity: .06;
+    line-height: 1;
+    color: #fff;
+    pointer-events: none;
+  }
+  .score-card .sc-label {
+    font-size: .68rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: rgba(245,242,235,.45);
+    margin-bottom: 10px;
+  }
+  .score-card .sc-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.03em;
+    color: #fff;
+    transition: color .3s;
+  }
+  .score-card .sc-suffix {
+    font-size: 1.5rem;
+    font-weight: 400;
+    opacity: .5;
+  }
+  .score-card .sc-grade {
+    margin-top: 14px;
+    display: inline-block;
+    font-family: 'Syne', sans-serif;
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    padding: 5px 14px;
+    border-radius: 99px;
+    background: rgba(255,255,255,.1);
+    color: #fff;
+    transition: background .3s;
+  }
+  .score-card .sc-desc {
+    margin-top: 10px;
+    font-size: .75rem;
+    color: rgba(245,242,235,.45);
+    line-height: 1.6;
+  }
+
+  /* BREAKDOWN TABLE */
+  .breakdown-card {
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .breakdown-card .bc-title {
+    font-family: 'Syne', sans-serif;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .bk-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    gap: 8px;
+  }
+  .bk-row:last-child { border-bottom: none; }
+  .bk-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .bk-name { font-size: .8rem; color: var(--ink); flex: 1; padding-left: 8px; }
+  .bk-contrib {
+    font-family: 'Syne', sans-serif;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--ink);
+    min-width: 48px;
+    text-align: right;
+  }
+  .bk-total-row {
+    display: flex; justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+  }
+  .bk-total-label {
+    font-family: 'Syne', sans-serif;
+    font-size: .8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .bk-total-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  /* WHAT-IF */
+  .whatif-card {
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .whatif-card .wi-title {
+    font-family: 'Syne', sans-serif;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .wi-target-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  }
+  .wi-target-row label { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  .wi-target-row input {
+    flex: 1;
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: .95rem;
+    color: var(--ink);
+    -moz-appearance: textfield;
+  }
+  .wi-target-row input::-webkit-outer-spin-button,
+  .wi-target-row input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .wi-target-row input:focus { outline: none; border-color: var(--accent); }
+  .wi-result {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: .82rem;
+    color: var(--ink);
+    line-height: 1.65;
+    min-height: 54px;
+  }
+  .wi-result strong { font-family: 'Syne', sans-serif; }
+  .wi-result.good { color: var(--green); background: #e8f5f0; }
+  .wi-result.bad  { color: var(--red); background: #fdf0ed; }
+
+  /* RESET BTN */
+  .reset-btn {
+    background: transparent;
+    border: 1.5px solid var(--line);
+    border-radius: 99px;
+    padding: 10px 24px;
+    font-family: 'Syne', sans-serif;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color .2s, color .2s;
+    width: 100%;
+  }
+  .reset-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* ── FOOTER ── */
+  footer {
+    max-width: 900px;
+    margin: 36px auto 0;
+    padding: 0 24px;
+    border-top: 1.5px solid var(--line);
+    padding-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: .72rem;
+    color: var(--muted);
+    position: relative; z-index: 1;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 720px) {
+    header { padding: 28px 20px 20px; }
+    main { grid-template-columns: 1fr; padding: 24px 16px 0; }
+    .sidebar { position: static; }
+    body::before { font-size: 42vw; }
+  }
+
+  /* ── GRADE COLOUR THEMES ── */
+  .grade-a  .sc-number { color: #3ecf8e; }
+  .grade-a  .sc-grade  { background: rgba(62,207,142,.18); color: #3ecf8e; }
+  .grade-b  .sc-number { color: #4f8ef7; }
+  .grade-b  .sc-grade  { background: rgba(79,142,247,.18); color: #4f8ef7; }
+  .grade-c  .sc-number { color: #f7c44f; }
+  .grade-c  .sc-grade  { background: rgba(247,196,79,.18); color: #f7c44f; }
+  .grade-d  .sc-number { color: #f7a24f; }
+  .grade-d  .sc-grade  { background: rgba(247,162,79,.18); color: #f7a24f; }
+  .grade-f  .sc-number { color: #f76f6f; }
+  .grade-f  .sc-grade  { background: rgba(247,111,111,.18); color: #f76f6f; }
+
+  /* entry animation */
+  .comp-card { animation: rise .4s ease both; }
+  .comp-card:nth-child(1) { animation-delay: .05s; }
+  .comp-card:nth-child(2) { animation-delay: .12s; }
+  .comp-card:nth-child(3) { animation-delay: .19s; }
+  .comp-card:nth-child(4) { animation-delay: .26s; }
+  .score-card  { animation: rise .4s .1s ease both; }
+  .breakdown-card { animation: rise .4s .18s ease both; }
+  .whatif-card { animation: rise .4s .26s ease both; }
+
+  @keyframes rise {
+    from { opacity:0; transform:translateY(18px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>SPAN<span>1000</span></h1>
+    <p>Introductory Spanish · Grade Calculator</p>
+  </div>
+  <span class="pill">No Limits Tutorial</span>
+</header>
+
+<main>
+  <!-- ── LEFT: INPUT CARDS ── -->
+  <section>
+    <div class="section-label">Assessment Components</div>
+    <div class="components">
+
+      <!-- MID SEM -->
+      <div class="comp-card" data-id="mid">
+        <div class="comp-top">
+          <span class="comp-name">Mid Semester</span>
+          <span class="comp-weight">Worth 30%</span>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Score Obtained</label>
+            <input type="number" id="mid-score" min="0" placeholder="e.g. 15" oninput="calc()">
+          </div>
+          <div class="divider-slash">/</div>
+          <div class="input-group">
+            <label>Total Marks</label>
+            <input type="number" id="mid-total" min="1" value="30" oninput="calc()">
+          </div>
+        </div>
+        <div class="comp-result">
+          <div>
+            <div class="label">Contribution to Final Grade</div>
+            <div class="pct-bar"><div class="pct-fill" id="mid-bar"></div></div>
+          </div>
+          <div class="val" id="mid-val">— %</div>
+        </div>
+      </div>
+
+      <!-- LISTENING -->
+      <div class="comp-card" data-id="listen">
+        <div class="comp-top">
+          <span class="comp-name">Listening</span>
+          <span class="comp-weight">Worth 20%</span>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Score Obtained</label>
+            <input type="number" id="lis-score" min="0" placeholder="e.g. 9" oninput="calc()">
+          </div>
+          <div class="divider-slash">/</div>
+          <div class="input-group">
+            <label>Total Marks</label>
+            <input type="number" id="lis-total" min="1" value="20" oninput="calc()">
+          </div>
+        </div>
+        <div class="comp-result">
+          <div>
+            <div class="label">Contribution to Final Grade</div>
+            <div class="pct-bar"><div class="pct-fill" id="lis-bar"></div></div>
+          </div>
+          <div class="val" id="lis-val">— %</div>
+        </div>
+      </div>
+
+      <!-- ORAL -->
+      <div class="comp-card" data-id="oral">
+        <div class="comp-top">
+          <span class="comp-name">Oral</span>
+          <span class="comp-weight">Worth 30%</span>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Score Obtained</label>
+            <input type="number" id="oral-score" min="0" placeholder="e.g. 23" oninput="calc()">
+          </div>
+          <div class="divider-slash">/</div>
+          <div class="input-group">
+            <label>Total Marks</label>
+            <input type="number" id="oral-total" min="1" value="30" oninput="calc()">
+          </div>
+        </div>
+        <div class="comp-result">
+          <div>
+            <div class="label">Contribution to Final Grade</div>
+            <div class="pct-bar"><div class="pct-fill" id="oral-bar"></div></div>
+          </div>
+          <div class="val" id="oral-val">— %</div>
+        </div>
+      </div>
+
+      <!-- FINAL EXAM -->
+      <div class="comp-card" data-id="final">
+        <div class="comp-top">
+          <span class="comp-name">Final Exam</span>
+          <span class="comp-weight">Worth 20%</span>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Score Obtained</label>
+            <input type="number" id="fin-score" min="0" placeholder="e.g. 16" oninput="calc()">
+          </div>
+          <div class="divider-slash">/</div>
+          <div class="input-group">
+            <label>Total Marks</label>
+            <input type="number" id="fin-total" min="1" value="100" oninput="calc()">
+          </div>
+        </div>
+        <div class="comp-result">
+          <div>
+            <div class="label">Contribution to Final Grade</div>
+            <div class="pct-bar"><div class="pct-fill" id="fin-bar"></div></div>
+          </div>
+          <div class="val" id="fin-val">— %</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── RIGHT: SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <!-- SCORE CARD -->
+    <div class="score-card" id="score-card">
+      <div class="sc-label">Overall Grade</div>
+      <div class="sc-number" id="sc-num">—<span class="sc-suffix">%</span></div>
+      <div class="sc-grade" id="sc-grade">Enter scores</div>
+      <div class="sc-desc" id="sc-desc">Fill in your assessment scores on the left to see your running total.</div>
+    </div>
+
+    <!-- BREAKDOWN -->
+    <div class="breakdown-card">
+      <div class="bc-title">Grade Breakdown</div>
+      <div class="bk-row">
+        <div class="bk-dot" style="background:#4f8ef7"></div>
+        <div class="bk-name">Mid Semester (30%)</div>
+        <div class="bk-contrib" id="bk-mid">—</div>
+      </div>
+      <div class="bk-row">
+        <div class="bk-dot" style="background:#e8a030"></div>
+        <div class="bk-name">Listening (20%)</div>
+        <div class="bk-contrib" id="bk-lis">—</div>
+      </div>
+      <div class="bk-row">
+        <div class="bk-dot" style="background:#3ecf8e"></div>
+        <div class="bk-name">Oral (30%)</div>
+        <div class="bk-contrib" id="bk-oral">—</div>
+      </div>
+      <div class="bk-row">
+        <div class="bk-dot" style="background:#c84b2f"></div>
+        <div class="bk-name">Final Exam (20%)</div>
+        <div class="bk-contrib" id="bk-fin">—</div>
+      </div>
+      <div class="bk-total-row">
+        <span class="bk-total-label">Total</span>
+        <span class="bk-total-val" id="bk-total">—</span>
+      </div>
+    </div>
+
+    <!-- WHAT-IF -->
+    <div class="whatif-card">
+      <div class="wi-title">What-If · Final Exam</div>
+      <div class="wi-target-row">
+        <label>Target grade (%)</label>
+        <input type="number" id="wi-target" min="0" max="100" placeholder="e.g. 65" oninput="whatIf()">
+      </div>
+      <div class="wi-result" id="wi-result">Enter a target grade to see what you need on the Final Exam.</div>
+    </div>
+
+    <button class="reset-btn" onclick="resetAll()">↺ Reset All</button>
+  </aside>
+</main>
+
+<footer>
+  <span>SPAN1000 · Introductory Spanish</span>
+  <span>No Limits Tutorial Service · 1876-569-2703</span>
+</footer>
+
+<script>
+const COMPONENTS = [
+  { score: 'mid-score',  total: 'mid-total',  weight: 30, val: 'mid-val',  bar: 'mid-bar',  bk: 'bk-mid'  },
+  { score: 'lis-score',  total: 'lis-total',  weight: 20, val: 'lis-val',  bar: 'lis-bar',  bk: 'bk-lis'  },
+  { score: 'oral-score', total: 'oral-total', weight: 30, val: 'oral-val', bar: 'oral-bar', bk: 'bk-oral' },
+  { score: 'fin-score',  total: 'fin-total',  weight: 20, val: 'fin-val',  bar: 'fin-bar',  bk: 'bk-fin'  },
+];
+
+function v(id) { return document.getElementById(id); }
+function fmt(n) { return n.toFixed(2); }
+
+function getGrade(pct) {
+  if (pct >= 80) return { letter: 'A', cls: 'grade-a', desc: 'Excellent — keep it up!' };
+  if (pct >= 70) return { letter: 'B', cls: 'grade-b', desc: 'Good performance.' };
+  if (pct >= 60) return { letter: 'C', cls: 'grade-c', desc: 'Satisfactory — room to improve.' };
+  if (pct >= 50) return { letter: 'D', cls: 'grade-d', desc: 'Passing — but push harder!' };
+  return { letter: 'F', cls: 'grade-f', desc: 'Below passing — let\'s work on this.' };
+}
+
+function calc() {
+  let total = 0;
+  let filledWeight = 0;
+  let anyFilled = false;
+
+  COMPONENTS.forEach(c => {
+    const s = parseFloat(v(c.score).value);
+    const t = parseFloat(v(c.total).value) || 1;
+    const pct = (!isNaN(s) && s !== '') ? Math.min(s / t, 1) : null;
+    const contrib = pct !== null ? pct * c.weight : null;
+
+    if (contrib !== null) {
+      total += contrib;
+      filledWeight += c.weight;
+      anyFilled = true;
+      v(c.val).textContent = fmt(contrib) + ' %';
+      v(c.bar).style.width = Math.min((contrib / c.weight) * 100, 100) + '%';
+      v(c.bk).textContent = fmt(contrib) + '%';
+    } else {
+      v(c.val).textContent = '— %';
+      v(c.bar).style.width = '0%';
+      v(c.bk).textContent = '—';
+    }
+  });
+
+  const sc = v('score-card');
+  // remove old grade classes
+  sc.className = 'score-card';
+
+  if (!anyFilled) {
+    v('sc-num').innerHTML = '—<span class="sc-suffix">%</span>';
+    v('sc-grade').textContent = 'Enter scores';
+    v('sc-desc').textContent = 'Fill in your assessment scores on the left to see your running total.';
+    v('bk-total').textContent = '—';
+    return;
+  }
+
+  const g = getGrade(total);
+  sc.classList.add(g.cls);
+  v('sc-num').innerHTML = fmt(total) + '<span class="sc-suffix">%</span>';
+  v('sc-grade').textContent = 'Grade ' + g.letter;
+  v('sc-desc').textContent = g.desc + (filledWeight < 100 ? ' (' + (100 - filledWeight) + '% of assessments still pending)' : '');
+  v('bk-total').textContent = fmt(total) + '%';
+
+  whatIf();
+}
+
+function whatIf() {
+  const target = parseFloat(v('wi-target').value);
+  const el = v('wi-result');
+
+  if (isNaN(target)) {
+    el.className = 'wi-result';
+    el.innerHTML = 'Enter a target grade to see what you need on the Final Exam.';
+    return;
+  }
+
+  // sum contributions of mid, lis, oral
+  let courseworkTotal = 0;
+  let courseworkFilled = true;
+  [COMPONENTS[0], COMPONENTS[1], COMPONENTS[2]].forEach(c => {
+    const s = parseFloat(v(c.score).value);
+    const t = parseFloat(v(c.total).value) || 1;
+    if (!isNaN(s) && s !== '') {
+      courseworkTotal += (s / t) * c.weight;
+    } else {
+      courseworkFilled = false;
+    }
+  });
+
+  if (!courseworkFilled) {
+    el.className = 'wi-result';
+    el.innerHTML = 'Fill in your Mid Semester, Listening, and Oral scores first.';
+    return;
+  }
+
+  const needed = target - courseworkTotal;
+  const neededPct = (needed / 20) * 100;
+
+  if (neededPct <= 0) {
+    el.className = 'wi-result good';
+    el.innerHTML = `<strong>You've already achieved ${fmt(target)}%!</strong><br>Your coursework alone (${fmt(courseworkTotal)}%) surpasses your target. Any score on the Final Exam will only help.`;
+  } else if (neededPct > 100) {
+    el.className = 'wi-result bad';
+    el.innerHTML = `<strong>Target not reachable.</strong><br>You need ${fmt(needed)}% from the Final (worth 20%), but that's ${fmt(neededPct)}% of the exam — above 100%. Consider adjusting your target.`;
+  } else {
+    const g = getGrade(target);
+    el.className = 'wi-result';
+    el.innerHTML = `To reach <strong>${fmt(target)}%</strong> (Grade ${g.letter}), you need at least <strong>${fmt(neededPct)}%</strong> on the Final Exam.<br><span style="color:var(--muted);font-size:.75rem">i.e. ${fmt(needed)} out of 20 weighted marks</span>`;
+  }
+}
+
+function resetAll() {
+  COMPONENTS.forEach(c => {
+    v(c.score).value = '';
+  });
+  v('wi-target').value = '';
+  // restore defaults
+  v('mid-total').value  = '30';
+  v('lis-total').value  = '20';
+  v('oral-total').value = '30';
+  v('fin-total').value  = '100';
+  calc();
+}
+</script>
+</body>
+</html>
